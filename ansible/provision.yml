@@ -1,0 +1,11 @@
+---
+- name: Подготовить образ Ubuntu
+  hosts: all
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Дождаться окончания cloud-init
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+  roles:
+    - flask_image

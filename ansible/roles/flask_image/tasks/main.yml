@@ -1,0 +1,65 @@
+---
+- name: Установить Flask, Gunicorn и Nginx
+  ansible.builtin.apt:
+    name:
+      - python3
+      - python3-flask
+      - gunicorn
+      - nginx
+    state: present
+    update_cache: true
+    update_cache_retries: 5
+    lock_timeout: 120
+    install_recommends: false
+    policy_rc_d: 101
+
+- name: Создать каталог приложения
+  ansible.builtin.file:
+    path: /opt/flask-app
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Установить код Flask
+  ansible.builtin.copy:
+    src: app.py
+    dest: /opt/flask-app/app.py
+    mode: '0644'
+
+- name: Установить службу приложения
+  ansible.builtin.copy:
+    src: flask-app.service
+    dest: /etc/systemd/system/flask-app.service
+    mode: '0644'
+
+- name: Установить конфигурацию Nginx
+  ansible.builtin.copy:
+    src: flask-app.nginx.conf
+    dest: /etc/nginx/sites-available/flask-app
+    mode: '0644'
+
+- name: Убрать стандартный сайт Nginx
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Подключить конфигурацию приложения
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/flask-app
+    dest: /etc/nginx/sites-enabled/flask-app
+    state: link
+
+- name: Проверить конфигурацию Nginx
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Отложить запуск служб до развёртывания ВМ
+  ansible.builtin.systemd_service:
+    name: '{{ item }}'
+    state: stopped
+    enabled: false
+    daemon_reload: true
+  loop:
+    - flask-app
+    - nginx

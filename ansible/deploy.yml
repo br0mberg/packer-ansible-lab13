@@ -1,0 +1,209 @@
+---
+- name: Создать ВМ QEMU из образа Packer
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Проверить имя ВМ и порты
+      ansible.builtin.assert:
+        that:
+          - vm_name is match('^[a-z][a-z0-9-]{0,62}$')
+          - vm_ssh_port | int >= 1024 and vm_ssh_port | int <= 65535
+          - vm_http_port | int >= 1024 and vm_http_port | int <= 65535
+          - vm_ssh_port | int != vm_http_port | int
+        quiet: true
+
+    - name: Получить абсолютный путь к образу
+      ansible.builtin.command:
+        argv: [realpath, -e, '{{ vm_image }}']
+      register: image_path
+      changed_when: false
+
+    - name: Проверить формат и автономность образа
+      ansible.builtin.command:
+        argv: [qemu-img, info, --output=json, '{{ image_path.stdout }}']
+      register: image_info
+      changed_when: false
+      failed_when: >-
+        image_info.rc != 0 or
+        (image_info.stdout | from_json).format != 'qcow2' or
+        'backing-filename' in (image_info.stdout | from_json)
+
+    - name: Проверить наличие закрытого SSH-ключа
+      ansible.builtin.stat:
+        path: '{{ vm_ssh_private_key }}'
+        get_checksum: false
+      register: deployment_key
+      failed_when: not deployment_key.stat.isreg | default(false)
+
+    - name: Создать каталог ВМ
+      ansible.builtin.file:
+        path: '{{ vm_state_dir }}'
+        state: directory
+        mode: '0700'
+
+    - name: Проверить параметры существующей ВМ
+      vars:
+        vm_definition:
+          image: '{{ image_path.stdout }}'
+          ssh_port: '{{ vm_ssh_port | int }}'
+          http_port: '{{ vm_http_port | int }}'
+          accelerator: '{{ vm_accelerator }}'
+          memory_mb: '{{ vm_memory_mb | int }}'
+          cpus: '{{ vm_cpus | int }}'
+          public_key: '{{ lookup("ansible.builtin.file", vm_ssh_private_key ~ ".pub") }}'
+        vm_definition_file: '{{ vm_state_dir }}/definition.json'
+      block:
+        - name: Найти сохранённые параметры
+          ansible.builtin.stat:
+            path: '{{ vm_definition_file }}'
+          register: definition_file
+
+        - name: Сравнить параметры с первым запуском
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', vm_definition_file) | from_json == vm_definition
+            fail_msg: Для других параметров укажите новое имя ВМ и свободные порты.
+            quiet: true
+          when: definition_file.stat.exists
+
+        - name: Сохранить параметры первого запуска
+          ansible.builtin.copy:
+            content: '{{ vm_definition | to_nice_json }}'
+            dest: '{{ vm_definition_file }}'
+            mode: '0600'
+            force: false
+
+    - name: Подготовить метаданные cloud-init
+      ansible.builtin.template:
+        src: '{{ item }}.j2'
+        dest: '{{ vm_state_dir }}/{{ item }}'
+        mode: '0600'
+      loop:
+        - meta-data
+        - user-data
+
+    - name: Собрать диск cloud-init
+      ansible.builtin.command:
+        argv: [xorriso, -as, mkisofs, -volid, cidata, -joliet, -rock, -output, seed.iso, user-data, meta-data]
+        chdir: '{{ vm_state_dir }}'
+        creates: '{{ vm_state_dir }}/seed.iso'
+
+    - name: Создать диск ВМ поверх образа Packer
+      ansible.builtin.command:
+        argv: [qemu-img, create, -f, qcow2, -F, qcow2, -b, '{{ image_path.stdout }}', root.qcow2]
+        chdir: '{{ vm_state_dir }}'
+        creates: '{{ vm_state_dir }}/root.qcow2'
+
+    - name: Проверить родительский диск ВМ
+      ansible.builtin.command:
+        argv: [qemu-img, info, -U, --output=json, root.qcow2]
+        chdir: '{{ vm_state_dir }}'
+      register: disk_info
+      changed_when: false
+      failed_when: >-
+        disk_info.rc != 0 or
+        (disk_info.stdout | from_json)['full-backing-filename'] | default('') != image_path.stdout
+
+    - name: Найти работающий процесс ВМ
+      ansible.builtin.command:
+        argv: [pgrep, -F, qemu.pid, -f, 'qemu-system-x86_64 .* -name {{ vm_name }} ']
+        chdir: '{{ vm_state_dir }}'
+      register: running_vm
+      changed_when: false
+      failed_when: running_vm.rc not in [0, 1]
+
+    - name: Запустить ВМ
+      ansible.builtin.command:
+        chdir: '{{ vm_state_dir }}'
+        argv:
+          - qemu-system-x86_64
+          - -accel
+          - '{{ vm_accelerator }}'
+          - -name
+          - '{{ vm_name }}'
+          - -m
+          - '{{ vm_memory_mb | int }}'
+          - -smp
+          - '{{ vm_cpus | int }}'
+          - -display
+          - none
+          - -serial
+          - file:console.log
+          - -drive
+          - file=root.qcow2,format=qcow2,if=virtio
+          - -drive
+          - file=seed.iso,format=raw,media=cdrom,readonly=on
+          - -netdev
+          - 'user,id=nic,hostfwd=tcp:127.0.0.1:{{ vm_ssh_port }}-:22,hostfwd=tcp:127.0.0.1:{{ vm_http_port }}-:80'
+          - -device
+          - virtio-net-pci,netdev=nic
+          - -pidfile
+          - qemu.pid
+          - -daemonize
+      when: running_vm.rc == 1
+
+    - name: Добавить ВМ в динамический inventory
+      ansible.builtin.add_host:
+        name: '{{ vm_name }}'
+        groups: deployed_vm
+        ansible_host: 127.0.0.1
+        ansible_port: '{{ vm_ssh_port | int }}'
+        ansible_user: ubuntu
+        ansible_python_interpreter: /usr/bin/python3
+        ansible_ssh_private_key_file: '{{ vm_ssh_private_key }}'
+        ansible_ssh_common_args: >-
+          -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new
+          -o UserKnownHostsFile={{ (vm_state_dir ~ '/known_hosts') | quote }}
+      changed_when: false
+
+- name: Запустить Flask и Nginx
+  hosts: deployed_vm
+  gather_facts: false
+  tasks:
+    - name: Дождаться подключения по SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Дождаться окончания cloud-init
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+
+    - name: Включить автозапуск и запустить службы
+      become: true
+      ansible.builtin.systemd_service:
+        name: '{{ item }}'
+        state: started
+        enabled: true
+      loop:
+        - flask-app
+        - nginx
+
+    - name: Перезагрузить ВМ для проверки автозапуска
+      become: true
+      ansible.builtin.reboot:
+        reboot_timeout: 300
+      when: vm_check_reboot | bool
+
+    - name: Проверить состояние Flask через Nginx
+      delegate_to: localhost
+      ansible.builtin.uri:
+        url: 'http://127.0.0.1:{{ vm_http_port }}/healthz'
+        use_proxy: false
+      register: vm_health
+      retries: 20
+      delay: 2
+      until: >-
+        vm_health.status | default(0) == 200 and
+        (vm_health.server | default('')) is match('^nginx') and
+        (vm_health.json | default({})).get('status') == 'ok'
+
+    - name: Проверить содержимое страницы
+      delegate_to: localhost
+      ansible.builtin.uri:
+        url: 'http://127.0.0.1:{{ vm_http_port }}/'
+        return_content: true
+        use_proxy: false
+      register: vm_page
+      failed_when: >-
+        vm_page.status | default(0) != 200 or
+        'Flask работает за Nginx.' not in (vm_page.content | default(''))

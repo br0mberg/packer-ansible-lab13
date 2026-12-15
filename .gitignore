@@ -1,0 +1,4 @@
+/.state/
+/packer_cache/
+*.retry
+__pycache__/

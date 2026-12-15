@@ -1,0 +1,4 @@
+#cloud-config
+ssh_pwauth: false
+ssh_authorized_keys:
+  - {{ lookup('ansible.builtin.file', vm_ssh_private_key ~ '.pub') }}

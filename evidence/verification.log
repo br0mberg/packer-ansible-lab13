@@ -1,0 +1,85 @@
+$ qemu-img info -U .state/vm-hse-flask-13/root.qcow2
+image: .state/vm-hse-flask-13/root.qcow2
+file format: qcow2
+virtual size: 5 GiB (5368709120 bytes)
+disk size: 11.5 MiB
+cluster_size: 65536
+backing file: ./.state/image/flask-ubuntu-24.04.qcow2
+backing file format: qcow2
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: .state/vm-hse-flask-13/root.qcow2
+    protocol type: file
+    file length: 11.6 MiB (12124160 bytes)
+    disk size: 11.5 MiB
+
+$ curl -fsSi http://127.0.0.1:18013/healthz
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Tue, 15 Dec 2026 15:40:53 GMT
+Content-Type: application/json
+Content-Length: 16
+Connection: keep-alive
+
+{"status":"ok"}
+
+$ curl -fsS http://127.0.0.1:18013/
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Практическая работа №13</title>
+</head>
+<body>
+  <h1>Практическая работа №13</h1>
+  <p>Flask работает за Nginx.</p>
+</body>
+</html>
+
+$ hostname; dpkg-query -W python3-flask gunicorn nginx; ss -ltn
+hse-flask-13
+gunicorn	20.1.0-6ubuntu0.1
+nginx	1.24.0-2ubuntu7.23
+python3-flask	3.0.2-1ubuntu1.1
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*
+LISTEN 0      2048       127.0.0.1:8000      0.0.0.0:*
+
+$ ssh -i .state/build_ed25519 -o IdentitiesOnly=yes -p 22213 ubuntu@127.0.0.1 true
+ubuntu@127.0.0.1: Permission denied (publickey).
+
+boot_id до перезагрузки: 0cad02da-2216-4b66-93a2-d3c3c9cdf18a
+boot_id после перезагрузки: 919fd88f-6044-48c8-900c-1a4c22941ff7
+$ systemctl is-enabled flask-app nginx
+enabled
+enabled
+$ systemctl is-active flask-app nginx
+active
+active
+$ curl -fsSi http://127.0.0.1:18013/healthz
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Tue, 15 Dec 2026 15:42:13 GMT
+Content-Type: application/json
+Content-Length: 16
+Connection: keep-alive
+
+{"status":"ok"}
+
+PID QEMU при первом и повторном вызове: 819963, 819963
+Inode диска ВМ при первом и повторном вызове: 17602519, 17602519
+$ curl -fsSi http://127.0.0.1:18013/healthz
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Tue, 15 Dec 2026 15:42:29 GMT
+Content-Type: application/json
+Content-Length: 16
+Connection: keep-alive
+
+{"status":"ok"}

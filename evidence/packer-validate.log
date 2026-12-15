@@ -1,0 +1,2 @@
+$ packer validate -var ubuntu_image_url=<local Ubuntu image> -var ubuntu_image_checksum=<SHA256> .
+The configuration is valid.

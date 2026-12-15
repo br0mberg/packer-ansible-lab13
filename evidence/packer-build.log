@@ -1,0 +1,87 @@
+$ packer build -var ubuntu_image_url=<local Ubuntu image> -var ubuntu_image_checksum=<SHA256> .
+==> qemu.flask: Retrieving ISO
+==> qemu.flask: Trying /tmp/build/cache/noble-server-cloudimg-amd64.img
+==> qemu.flask: Trying /tmp/build/cache/noble-server-cloudimg-amd64.img?checksum=sha256%3Ace8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2
+==> qemu.flask: /tmp/build/cache/noble-server-cloudimg-amd64.img?checksum=sha256%3Ace8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2 => /tmp/build/cache/noble-server-cloudimg-amd64.img
+==> qemu.flask: Creating CD disk...
+==> qemu.flask: xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+==> qemu.flask: Drive current: -outdev 'stdio:/tmp/packer1629629166.iso'
+==> qemu.flask: Media current: stdio file, overwriteable
+==> qemu.flask: Media status : is blank
+==> qemu.flask: Media summary: 0 sessions, 0 data blocks, 0 data, 4891m free
+==> qemu.flask: xorriso : WARNING : -volid text does not comply to ISO 9660 / ECMA 119 rules
+==> qemu.flask: Added to ISO image: directory '/'='/tmp/packer_to_cdrom2317956150'
+==> qemu.flask: xorriso : UPDATE :       2 files added in 1 seconds
+==> qemu.flask: xorriso : UPDATE :       2 files added in 1 seconds
+==> qemu.flask: ISO image produced: 185 sectors
+==> qemu.flask: Written to medium : 185 sectors at LBA 0
+==> qemu.flask: Writing to 'stdio:/tmp/packer1629629166.iso' completed successfully.
+==> qemu.flask: Done copying paths from CD_dirs
+==> qemu.flask: Copying hard drive...
+==> qemu.flask: Resizing hard drive...
+==> qemu.flask: Found port for communicator (SSH, WinRM, etc): 3385.
+==> qemu.flask: Using existing SSH private key
+==> qemu.flask: Looking for available port between 5900 and 6000 on 127.0.0.1
+==> qemu.flask: Starting VM, booting disk image
+==> qemu.flask: The VM will be run headless, without a GUI. If you want to
+==> qemu.flask: view the screen of the VM, connect via VNC without a password to
+==> qemu.flask: vnc://127.0.0.1:5916
+==> qemu.flask: Waiting 10s for boot...
+==> qemu.flask: Connecting to VM via VNC (127.0.0.1:5916)
+==> qemu.flask: Typing the boot commands over VNC...
+==> qemu.flask: Not using a NetBridge -- skipping StepWaitGuestAddress
+==> qemu.flask: Using SSH communicator to connect: 127.0.0.1
+==> qemu.flask: Waiting for SSH to become available...
+==> qemu.flask: Connected to SSH!
+==> qemu.flask: Provisioning with Ansible...
+==> qemu.flask: Not using Proxy adapter for Ansible run:
+==> qemu.flask: 	Using ssh keys from Packer communicator...
+==> qemu.flask: Executing Ansible: ansible-playbook -e packer_build_name="flask" -e packer_builder_type=qemu -e packer_http_addr=10.0.2.2:0 --ssh-extra-args '-o IdentitiesOnly=yes' --private-key .state/build_ed25519 -e ansible_ssh_private_key_file=.state/build_ed25519 -i /tmp/packer-provisioner-ansible1235145140 ./ansible/provision.yml
+==> qemu.flask: /tmp/build/venv/lib/python3.11/site-packages/ansible/_internal/_ssh/_ssh_agent.py:18: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+==> qemu.flask:   from cryptography.hazmat.primitives.asymmetric.dsa import (
+==> qemu.flask:
+==> qemu.flask: PLAY [Подготовить образ Ubuntu] ************************************************
+==> qemu.flask:
+==> qemu.flask: TASK [Дождаться окончания cloud-init] ******************************************
+==> qemu.flask: [WARNING]: Host 'default' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+==> qemu.flask: ok: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Установить Flask, Gunicorn и Nginx] ************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Создать каталог приложения] ********************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Установить код Flask] **************************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Установить службу приложения] ******************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Установить конфигурацию Nginx] *****************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Убрать стандартный сайт Nginx] *****************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Подключить конфигурацию приложения] ************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Проверить конфигурацию Nginx] ******************************
+==> qemu.flask: ok: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Отложить запуск служб до развёртывания ВМ] *****************
+==> qemu.flask: ok: [default] => (item=flask-app)
+==> qemu.flask: changed: [default] => (item=nginx)
+==> qemu.flask:
+==> qemu.flask: PLAY RECAP *********************************************************************
+==> qemu.flask: default                    : ok=10   changed=8    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+==> qemu.flask:
+==> qemu.flask: Gracefully halting virtual machine...
+==> qemu.flask: Converting hard drive...
+Build 'qemu.flask' finished after 4 minutes 2 seconds.
+
+==> Wait completed after 4 minutes 2 seconds
+
+==> Builds finished. The artifacts of successful builds are:
+--> qemu.flask: VM files in directory: ./.state/image

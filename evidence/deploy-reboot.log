@@ -1,0 +1,76 @@
+$ ansible-playbook -i ansible/inventory.yml ansible/deploy.yml -e vm_check_reboot=true
+/tmp/build/venv/lib/python3.11/site-packages/ansible/_internal/_ssh/_ssh_agent.py:18: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Создать ВМ QEMU из образа Packer] ****************************************
+
+TASK [Проверить имя ВМ и порты] ************************************************
+ok: [localhost]
+
+TASK [Получить абсолютный путь к образу] ***************************************
+ok: [localhost]
+
+TASK [Проверить формат и автономность образа] **********************************
+ok: [localhost]
+
+TASK [Проверить наличие закрытого SSH-ключа] ***********************************
+ok: [localhost]
+
+TASK [Создать каталог ВМ] ******************************************************
+ok: [localhost]
+
+TASK [Найти сохранённые параметры] *********************************************
+ok: [localhost]
+
+TASK [Сравнить параметры с первым запуском] ************************************
+ok: [localhost]
+
+TASK [Сохранить параметры первого запуска] *************************************
+ok: [localhost]
+
+TASK [Подготовить метаданные cloud-init] ***************************************
+ok: [localhost] => (item=meta-data)
+ok: [localhost] => (item=user-data)
+
+TASK [Собрать диск cloud-init] *************************************************
+ok: [localhost]
+
+TASK [Создать диск ВМ поверх образа Packer] ************************************
+ok: [localhost]
+
+TASK [Проверить родительский диск ВМ] ******************************************
+ok: [localhost]
+
+TASK [Найти работающий процесс ВМ] *********************************************
+ok: [localhost]
+
+TASK [Запустить ВМ] ************************************************************
+skipping: [localhost]
+
+TASK [Добавить ВМ в динамический inventory] ************************************
+ok: [localhost]
+
+PLAY [Запустить Flask и Nginx] *************************************************
+
+TASK [Дождаться подключения по SSH] ********************************************
+ok: [hse-flask-13]
+
+TASK [Дождаться окончания cloud-init] ******************************************
+ok: [hse-flask-13]
+
+TASK [Включить автозапуск и запустить службы] **********************************
+ok: [hse-flask-13] => (item=flask-app)
+ok: [hse-flask-13] => (item=nginx)
+
+TASK [Перезагрузить ВМ для проверки автозапуска] *******************************
+changed: [hse-flask-13]
+
+TASK [Проверить состояние Flask через Nginx] ***********************************
+ok: [hse-flask-13 -> localhost]
+
+TASK [Проверить содержимое страницы] *******************************************
+ok: [hse-flask-13 -> localhost]
+
+PLAY RECAP *********************************************************************
+hse-flask-13               : ok=6    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+localhost                  : ok=14   changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0

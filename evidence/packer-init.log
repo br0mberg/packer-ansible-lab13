@@ -1,0 +1,2 @@
+Installed plugin github.com/hashicorp/ansible v1.1.6 in "/tmp/build/packer-plugins/github.com/hashicorp/ansible/packer-plugin-ansible_v1.1.6_x5.0_linux_amd64"
+Installed plugin github.com/hashicorp/qemu v1.1.8 in "/tmp/build/packer-plugins/github.com/hashicorp/qemu/packer-plugin-qemu_v1.1.8_x5.0_linux_amd64"

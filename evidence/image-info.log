@@ -1,0 +1,18 @@
+image: .state/image/flask-ubuntu-24.04.qcow2
+file format: qcow2
+virtual size: 5 GiB (5368709120 bytes)
+disk size: 2.11 GiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: .state/image/flask-ubuntu-24.04.qcow2
+    protocol type: file
+    file length: 2.11 GiB (2262368256 bytes)
+    disk size: 2.11 GiB
+a751e0892048c39c942e8e11837e047fba328f9647e0f2384c218ef29a62b11b  .state/image/flask-ubuntu-24.04.qcow2
